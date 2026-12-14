@@ -1,6 +1,6 @@
 """Numeric self-check: compute_js in a hardened Node vm.
 
-The claim this milestone makes is that a stored lab's numbers were reproduced
+The claim this module tests is that a stored lab's numbers were reproduced
 from the cited source, so the tests cover the three ways that claim can be
 false and the ways the sandbox must refuse to be talked into running something
 it should not:
@@ -518,7 +518,7 @@ def test_gallery_row_carries_the_numeric_check_status(client, corpus, monkeypatc
     assert "verification" not in entry
 
 
-def test_a_lab_stored_before_the_milestone_reports_not_run(client, corpus, monkeypatch):
+def test_a_lab_stored_before_verification_existed_reports_not_run(client, corpus, monkeypatch):
     stub_generation(monkeypatch, numeric_payload())
 
     created = start(client, corpus)
