@@ -1,0 +1,9 @@
+# Textbook-to-Playable-Lab — direct dependencies (input for the hash-locked lockfile)
+# Runtime
+fastapi==0.168.0
+uvicorn==0.56.0
+pymupdf==1.28.2
+python-multipart==0.0.34
+# Test/tooling
+pytest==9.2.0
+httpx==0.29.0

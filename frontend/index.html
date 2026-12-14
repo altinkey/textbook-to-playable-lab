@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Textbook to Playable Lab — Studio</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="styles.css?v=p6">
+</head>
+<body>
+<a class="skip-link" href="#panel-sandbox">Skip to sandbox</a>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">TPL</span>
+    <div class="brand-text">
+      <h1>Textbook to Playable Lab</h1>
+      <p class="brand-sub">Studio shell · API contract v1 <span id="mode-badge" class="badge badge-demo">DEMO DATA</span></p>
+    </div>
+  </div>
+  <div class="header-controls">
+    <fieldset class="mode-switch">
+      <legend class="field-label">Data source</legend>
+      <label class="radio-chip"><input type="radio" name="datasource" value="demo" checked> <span>Demo (mock)</span></label>
+      <label class="radio-chip"><input type="radio" name="datasource" value="live"> <span>Live API</span></label>
+    </fieldset>
+    <div class="health">
+      <button id="btn-health" type="button" class="btn btn-quiet">Check backend</button>
+      <output id="health-out" for="btn-health" class="health-out">not checked</output>
+    </div>
+    <div class="byok">
+      <button id="btn-byok" type="button" class="btn btn-quiet" aria-expanded="false" aria-controls="byok-panel">
+        My API key
+      </button>
+      <p id="byok-status" class="byok-chip" role="status" aria-live="polite" data-state="demo">Using demo key</p>
+    </div>
+  </div>
+
+  <section id="byok-panel" class="byok-panel" hidden aria-labelledby="byok-h">
+    <div class="byok-head">
+      <h2 id="byok-h" class="byok-h">Use your own SubQ key</h2>
+      <p class="byok-lede">Optional. With your key, generations are billed to your SubQ account instead of the site's demo key.</p>
+    </div>
+
+    <div id="byok-warning" class="byok-warning" role="note">
+      <p class="byok-warning-h">Read this before you paste anything</p>
+      <ul class="byok-warning-list">
+        <li><strong>This demo does not store your key.</strong> It is kept in this tab only, in memory.</li>
+        <li>Enter a throwaway key, and delete it in your SubQ console when you are done.</li>
+        <li>This site cannot guarantee the safety of a key you paste into a web page.</li>
+      </ul>
+    </div>
+
+    <div class="byok-field">
+      <label class="field-label" for="byok-input">Your SubQ API key</label>
+      <input id="byok-input" class="byok-input" type="password" autocomplete="off" autocapitalize="off"
+             autocorrect="off" spellcheck="false" data-1p-ignore="true" data-lpignore="true"
+             aria-describedby="byok-help byok-warning" placeholder="paste a throwaway key">
+      <p id="byok-help" class="field-help">Held in a JavaScript variable for this page only. Reloading the page, or clearing this field, drops it. Nothing is pre-filled.</p>
+      <div class="byok-actions">
+        <button id="byok-use" type="button" class="btn btn-primary">Use my key</button>
+        <button id="byok-clear" type="button" class="btn">Clear</button>
+      </div>
+      <p id="byok-msg" class="byok-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</header>
+
+<p id="demo-banner" class="demo-banner" role="note">
+  <strong>Demo mode.</strong> Every page count, citation, equation and lesson shown here is mock data
+  generated in your browser. No backend is running, no model was called, and no number on this screen is a
+  measurement of a real corpus.
+</p>
+
+<main class="studio">
+
+  <aside id="panel-corpus" class="panel panel-corpus" aria-labelledby="corpus-h">
+    <h2 id="corpus-h" class="panel-h">Corpus navigator</h2>
+
+    <!-- Names the corpus that is actually loaded. A "(demo)" suffix is only
+         ever appended for the built-in fixtures, never for an uploaded file. -->
+    <p class="corpus-title" id="corpus-title" data-source="empty">
+      <span class="corpus-title-kicker">Loaded corpus</span>
+      <span class="corpus-title-name" id="corpus-title-name">No corpus loaded</span>
+    </p>
+    <p class="field-help" id="corpus-title-note">Upload a PDF or Markdown file, or load a built-in demo sample.</p>
+
+    <div class="field">
+      <label class="field-label" for="file-input">Upload a PDF or Markdown file</label>
+      <input id="file-input" class="file-input" type="file" accept=".pdf,.md,.markdown,application/pdf,text/markdown" aria-describedby="file-help">
+      <p id="file-help" class="field-help">One file, <code>.pdf</code>/<code>.md</code>/<code>.markdown</code>, up to 40&nbsp;MiB. The backend parses and indexes it; the browser never reads it.</p>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="display-name">Display name (optional, 1–120 characters)</label>
+      <input id="display-name" type="text" maxlength="120" placeholder="aerodynamics.pdf" autocomplete="off">
+    </div>
+
+    <button id="btn-upload" type="button" class="btn btn-primary">Parse corpus</button>
+
+    <div class="field" id="sample-field">
+      <label class="field-label" for="sample-select">Built-in sample corpus</label>
+      <select id="sample-select">
+        <option value="aero">Aerodynamics primer</option>
+        <option value="microgrid">Microgrid control primer</option>
+        <option value="orbital">Orbital re-entry primer</option>
+      </select>
+      <p class="field-help">Demo fixtures written for this project; this picker appears in Demo mode only. Live API mode parses only a file you upload.</p>
+    </div>
+    <button id="btn-sample" type="button" class="btn">Load demo sample</button>
+    <p class="field-help" id="sample-live-note" hidden>Built-in samples are demo fixtures and load in Demo mode only. <code>GET /api/samples</code> lists the server's real sample files, but the API exposes no download for them, so Live API mode parses only a file you upload.</p>
+
+    <div class="status-block">
+      <p id="status-text" class="status-text" role="status" aria-live="polite" data-state="empty">No corpus loaded.</p>
+      <div id="progress" class="progress" hidden>
+        <div class="progress-track" role="progressbar" aria-valuetext="working" aria-label="Operation in progress">
+          <div class="progress-bar"></div>
+        </div>
+        <p id="progress-note" class="field-help"></p>
+      </div>
+    </div>
+
+    <dl class="readout" aria-label="Corpus measurements" aria-describedby="corpus-title-name">
+      <div class="readout-row"><dt>Pages</dt><dd id="ro-pages">—</dd></div>
+      <div class="readout-row"><dt>Characters</dt><dd id="ro-chars">—</dd></div>
+      <div class="readout-row"><dt>Token estimate</dt><dd id="ro-tokens">—</dd></div>
+      <div class="readout-row"><dt>Cache digest</dt><dd id="ro-cache">—</dd></div>
+    </dl>
+    <p class="field-help" id="ro-note">Token figures, when present, are the server's local heuristic estimate, not a provider tokenizer count.</p>
+
+    <h3 class="sub-h" id="sections-h">Sections</h3>
+    <ol id="section-list" class="section-list" aria-labelledby="sections-h">
+      <li class="empty-note">No sections yet.</li>
+    </ol>
+  </aside>
+
+  <section id="panel-sandbox" class="panel panel-sandbox" aria-labelledby="sandbox-h" tabindex="-1">
+    <h2 id="sandbox-h" class="panel-h">Sandbox</h2>
+
+    <div class="composer">
+      <div class="field">
+        <label class="field-label" for="request-input">Lesson request (max 8,000 characters)</label>
+        <textarea id="request-input" rows="3" maxlength="8000" placeholder="Build an interactive lesson on lift and angle of attack."></textarea>
+        <p class="field-help"><span id="req-count">0</span>/8000 characters</p>
+      </div>
+      <div class="composer-grid">
+        <div class="field">
+          <label class="field-label" for="language-select">Output language</label>
+          <select id="language-select">
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+            <option value="pt">Portuguese</option>
+          </select>
+        </div>
+        <div class="field field-action">
+          <span class="field-label" aria-hidden="true">Generate</span>
+          <button id="btn-generate" type="button" class="btn btn-primary">Generate lab</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- P6 release: stored labs are deleted at the end of the retention TTL, so a
+         downloadable lab must be saved now. The countdown is driven by the server's
+         expires_at and is labelled as simulated on demo fixtures. -->
+    <p id="expiry-note" class="expiry-note" role="note" aria-labelledby="expiry-head" hidden>
+      <strong id="expiry-head" class="expiry-head">Download before this lab expires</strong>
+      <span id="expiry-body" class="expiry-body"></span>
+    </p>
+
+    <div class="control-bar" role="group" aria-label="Sandbox playback controls">
+      <button id="btn-pause" type="button" class="btn" disabled>Pause</button>
+      <button id="btn-step" type="button" class="btn" disabled>Step</button>
+      <button id="btn-reset" type="button" class="btn" disabled>Reset</button>
+      <button id="btn-reload" type="button" class="btn" disabled>Reload lab</button>
+      <a id="link-open" class="btn btn-quiet" href="#" aria-disabled="true" target="_blank" rel="noopener">Open in new tab</a>
+      <a id="link-download" class="btn btn-quiet" href="#" aria-disabled="true" download>Download HTML</a>
+    </div>
+
+    <div class="verify-block">
+      <p id="verify-badge" class="verify-badge" data-tone="neutral" role="status" aria-live="polite" hidden></p>
+      <details id="verify-details" class="verify-details" hidden>
+        <summary>Check details</summary>
+        <ul id="verify-detail-list" class="verify-detail-list"></ul>
+      </details>
+      <p class="verify-teaching">Teaching aid, not a certified solver — check the physics against your source.</p>
+    </div>
+
+    <div class="stage" id="stage">
+      <iframe id="lab-frame" title="Generated lab sandbox" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
+      <div id="stage-placeholder" class="stage-placeholder">
+        <p class="stage-title">No lab yet</p>
+        <p>Load a corpus, write a request, then generate a lab. The generated document renders inside a sandboxed frame with no same-origin access.</p>
+      </div>
+      <div id="stage-pending" class="stage-state stage-pending" hidden>
+        <p class="stage-title">Waiting for the generation job</p>
+        <p id="pending-elapsed" class="stage-elapsed">generating… elapsed 0:00</p>
+        <div class="progress-track" role="progressbar" aria-valuetext="job pending on the server" aria-label="Generation in progress">
+          <div class="progress-bar"></div>
+        </div>
+        <p id="pending-detail" class="field-help">The server accepted the request and the job is settling in the background. This page asks <code>GET /api/labs/{id}</code> for its status — it never holds one long request open.</p>
+        <div class="stage-state-actions">
+          <button id="btn-stop-poll" type="button" class="btn">Stop waiting</button>
+        </div>
+        <p id="poll-note" class="field-help" role="status" aria-live="polite"></p>
+      </div>
+      <div id="stage-failure" class="stage-state stage-failure" hidden>
+        <p class="stage-title">This lab failed to generate</p>
+        <p class="stage-failure-code">Error code: <code id="failure-code">unknown</code></p>
+        <p id="failure-msg" class="field-help"></p>
+        <p id="failure-hint" class="field-help"></p>
+        <div class="stage-state-actions">
+          <button id="btn-retry-generate" type="button" class="btn btn-primary">Retry generation</button>
+          <button id="btn-dismiss-failure" type="button" class="btn btn-quiet">Dismiss</button>
+        </div>
+      </div>
+    </div>
+    <p class="field-help" id="frame-note">Frame policy: <code>sandbox="allow-scripts"</code> (no <code>allow-same-origin</code>), no top navigation, no external loads. The studio embeds <code>/lab/{id}/frame</code>; <strong>Open in new tab</strong> shows the standalone wrapper, which keeps <code>frame-ancestors 'none'</code>.</p>
+  </section>
+
+  <section id="panel-gallery" class="panel panel-gallery" aria-labelledby="gallery-h">
+    <div class="gallery-head">
+      <h2 id="gallery-h" class="panel-h">Lab gallery</h2>
+      <p id="gallery-count" class="gallery-count">Not loaded.</p>
+    </div>
+    <p id="gallery-status" class="gallery-status" role="status" aria-live="polite" data-state="empty">Gallery not loaded.</p>
+
+    <!-- P6 release: the retention policy that deletes labs, stated where the cards are
+         listed. Filled from GET /api/labs `retention`; says "simulated" in demo mode. -->
+    <p id="gallery-retention" class="gallery-retention" role="note" aria-labelledby="gallery-retention-head" data-tone="neutral" hidden>
+      <strong id="gallery-retention-head" class="gallery-retention-head">Labs are temporary — download one to keep it</strong>
+      <span id="gallery-retention-body" class="gallery-retention-body"></span>
+    </p>
+
+    <div id="gallery-state-empty" class="gallery-state" hidden>
+      <p class="gallery-state-title">No labs yet — generate one from a corpus</p>
+      <p class="field-help">Stored labs appear here after a validated generation. Upload or load a corpus, then use Generate lab.</p>
+    </div>
+
+    <div id="gallery-state-error" class="gallery-state gallery-state-error" hidden>
+      <p class="gallery-state-title">Gallery could not load. Error code: <code id="gallery-error-code">client_network</code></p>
+      <p id="gallery-error-msg" class="field-help"></p>
+      <button id="btn-gallery-retry" type="button" class="btn">Retry gallery</button>
+    </div>
+
+    <ul id="gallery-list" class="gallery-grid" aria-label="Stored labs"></ul>
+
+    <div class="gallery-foot">
+      <button id="btn-gallery-more" type="button" class="btn" hidden>Load more</button>
+      <p class="field-help" id="gallery-foot-note">Newest first. <strong>Open viewer</strong> loads <code>/lab/{id}</code> in a new tab; that page sandboxes the generated document and sets <code>frame-ancestors 'none'</code>, so the studio never embeds it. <strong>Download HTML</strong> returns the validated artifact.</p>
+    </div>
+  </section>
+
+  <section id="drawer" class="panel drawer" aria-labelledby="drawer-h">
+    <div class="drawer-head">
+      <h2 id="drawer-h" class="panel-h">Citation &amp; equation inspector</h2>
+      <div class="tabs" role="tablist" aria-label="Inspector views">
+        <button id="tab-citations" class="tab" type="button" role="tab" aria-selected="true" aria-controls="tabpanel-citations">Citations <span class="count" id="count-citations">0</span></button>
+        <button id="tab-equations" class="tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="tabpanel-equations">Equations <span class="count" id="count-equations">0</span></button>
+        <button id="tab-errors" class="tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="tabpanel-errors">Errors <span class="count" id="count-errors">0</span></button>
+      </div>
+      <button id="btn-drawer" type="button" class="btn btn-quiet" aria-expanded="true" aria-controls="drawer-body">Collapse</button>
+    </div>
+    <div id="drawer-body" class="drawer-body">
+      <div id="tabpanel-citations" role="tabpanel" aria-labelledby="tab-citations">
+        <ul id="list-citations" class="insp-list">
+          <li class="empty-note">Citations appear here once a lab is ready. Each one names its corpus section and page, or says the source is unavailable — the UI never invents a page.</li>
+        </ul>
+      </div>
+      <div id="tabpanel-equations" role="tabpanel" aria-labelledby="tab-equations" hidden>
+        <ul id="list-equations" class="insp-list">
+          <li class="empty-note">Equations appear here as LaTeX source once a lab is ready.</li>
+        </ul>
+      </div>
+      <div id="tabpanel-errors" role="tabpanel" aria-labelledby="tab-errors" hidden>
+        <p class="field-help">Client-side error log for this session. Server codes follow the <code>README.md</code> "API in brief" section; client-side failures are prefixed <code>client_</code>.</p>
+        <ul id="list-errors" class="insp-list">
+          <li class="empty-note">No errors yet.</li>
+        </ul>
+        <div id="error-sim" class="error-sim" hidden>
+          <label class="field-label" for="error-code">Demo error simulator (demo mode only)</label>
+          <div class="sim-row">
+            <select id="error-code"></select>
+            <button id="btn-sim-error" type="button" class="btn">Render selected error</button>
+          </div>
+          <p class="field-help">Renders the contract error envelope through the real error path so every code can be checked without a backend.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <p>Frontend shell. Requests go to <code>GET /api/labs</code> (gallery), <code>POST /api/corpora</code>, <code>POST /api/labs</code>, <code>GET /api/labs/{id}</code>, <code>GET /lab/{id}</code>, <code>GET /api/labs/{id}/download</code> exactly as the <code>README.md</code> "API in brief" section defines. Model output is untrusted data.</p>
+</footer>
+
+<script src="app.js?v=p6"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entry Angle Tradeoff: Peak Deceleration vs Heat Load</title>
+<style>
+:root{--ink:#111820;--muted:#5b6875;--line:#c8d2dc;--acc:#1a63c8}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fbfcfd}
+main{max-width:960px;margin:0 auto;padding:22px 16px 34px}
+h1{font-size:clamp(20px,4.4vw,28px);line-height:1.25;margin:0 0 8px}
+#summary{margin:0;color:var(--muted);font-size:15px;max-width:70ch}
+h2{font-size:14px;color:var(--muted);margin:22px 0 8px}
+.controls{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:18px}
+label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.val{font-weight:400;color:var(--muted)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--acc)}
+canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.readout{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;color:var(--muted)}
+.readout b{color:var(--ink)}
+ul{margin:0;padding-left:20px}li{margin:5px 0}
+code{font:14px ui-monospace,Menlo,monospace;background:#eef2f6;padding:1px 4px}
+.sources li{font-size:13px;color:var(--muted)}.sources q{color:var(--ink);font-style:italic}
+footer{margin-top:24px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:480px){main{padding:16px 10px 26px}.readout{flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Entry Angle Tradeoff: Peak Deceleration vs Heat Load</h1>
+<p id="summary">Sweep entry flight-path angle from -1° to -8°. Steeper entries raise peak deceleration but shorten the heating pulse, so integrated heat load falls roughly as (-sin γ)^(-1/2).</p>
+</header>
+<section class="controls" aria-label="Controls">
+<div class="param"><label for="p-entrySpeed"><span>Entry speed (km/s)</span><span class="val" id="v-entrySpeed">7.8</span></label><input id="p-entrySpeed" type="range" min="7" max="11" step="0.5" value="7.8"></div>
+<div class="param"><label for="p-scaleHeight"><span>Scale height (km)</span><span class="val" id="v-scaleHeight">7</span></label><input id="p-scaleHeight" type="range" min="5" max="9" step="0.5" value="7"></div>
+</section>
+<section>
+<canvas id="plot" width="640" height="320" role="img" aria-label="Plot of the selected series"></canvas>
+<div class="readout" id="readout">Samples <b id="r-n">-</b> &middot; x <b id="r-x">-</b> &middot; y <b id="r-y">-</b> &middot; mean <b id="r-mean">-</b> &middot; <b id="r-marker">no marker</b></div>
+</section>
+<h2>Equations</h2>
+<ul class="equations">
+<li><code>a_{peak} ≈ (V^2/(2H)+g) sin|γ|,  Q ∝ (-sin γ)^{-1/2}</code> &mdash; Peak deceleration rises with |γ| while integrated heat load falls</li>
+</ul>
+<footer>Interactive lab. Lesson text is the model&#x27;s own writing; numeric checks are reported separately.</footer>
+</main>
+<script>
+(function () {
+"use strict";
+var P = [{"default": 7.8, "key": "entrySpeed", "label": "Entry speed (km/s)", "max": 11.0, "min": 7.0, "step": 0.5, "unit": ""}, {"default": 7.0, "key": "scaleHeight", "label": "Scale height (km)", "max": 9.0, "min": 5.0, "step": 0.5, "unit": ""}], S = (function (params) { var V = params.entrySpeed * 1000; var H = params.scaleHeight * 1000; var g = 9.81; var x = []; var y = []; for (var i = 0; i <= 28; i++) { var gammaDeg = -1 - i * (7 / 28); var s = Math.sin(Math.abs(gammaDeg) * Math.PI / 180); var decel = (V * V / (2 * H) + g) * s / g; x.push(gammaDeg); y.push(decel); } return { x: x, y: y }; }), XL = "x", YL = "entrySpeed", XK = "entrySpeed";
+var W = 640, H = 320, L = 58, R = 16, T = 16, B = 42, PW = W - L - R, PH = H - T - B;
+var cv = document.getElementById('plot'), cx = cv.getContext('2d');
+function set(id, v) { var e = document.getElementById(id); if (e) { e.textContent = v; } }
+function fmt(v) {
+ if (typeof v !== 'number' || !isFinite(v)) { return '-'; }
+ if (!v) { return '0'; }
+ return Math.abs(v) >= 1000 || Math.abs(v) < 0.01 ? v.toExponential(1) : String(Math.round(v * 1e3) / 1e3);
+}
+function solveAt(xs, ys, v) {
+ var i, a, b;
+ for (i = 0; i + 1 < xs.length; i++) {
+  a = xs[i]; b = xs[i + 1];
+  if (a !== b && (v - a) * (v - b) <= 0) { return ys[i] + (ys[i + 1] - ys[i]) * (v - a) / (b - a); }
+ }
+ return null;
+}
+function draw() {
+ var p = {}, i, e, u, d, xs, ys, n = 0, sm = 0, st = false;
+ var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, sx, sy, a, b;
+ var XM = null;
+ for (i = 0; i < P.length; i++) { if (P[i].key === XK) { XM = P[i]; } }
+ for (i = 0; i < P.length; i++) {
+  e = document.getElementById('p-' + P[i].key);
+  p[P[i].key] = e ? parseFloat(e.value) : P[i].default;
+  u = P[i].unit ? ' ' + P[i].unit : '';
+  set('v-' + P[i].key, fmt(p[P[i].key]) + u);
+ }
+ cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+ try { d = S(p); } catch (err) { d = null; }
+ xs = d && d.x; ys = d && d.y;
+ for (i = 0; xs && ys && i < xs.length; i++) {
+  a = xs[i]; b = ys[i];
+  if (typeof a !== 'number' || typeof b !== 'number' || !isFinite(a) || !isFinite(b)) { continue; }
+  if (a < x0) { x0 = a; } if (a > x1) { x1 = a; }
+  if (b < y0) { y0 = b; } if (b > y1) { y1 = b; }
+  sm += b; n++;
+ }
+ set('r-n', String(n)); set('r-x', fmt(x0) + ' - ' + fmt(x1));
+ set('r-y', fmt(y0) + ' - ' + fmt(y1)); set('r-mean', n ? fmt(sm / n) : '-');
+ cx.textAlign = 'center'; cx.font = '14px system-ui,sans-serif'; cx.fillStyle = '#5b6875';
+ if (!n) { cx.fillText('No series available', W / 2, H / 2); cx.textAlign = 'left'; return; }
+ if (x1 - x0 < 1e-12) { x1 = x0 + 1; }
+ var g = (y1 - y0) * 0.08; y0 -= g; y1 += g;
+ if (y1 - y0 < 1e-12) { y1 = y0 + 1; }
+ sx = function (x) { return L + (x - x0) / (x1 - x0) * PW; };
+ sy = function (y) { return T + PH - (y - y0) / (y1 - y0) * PH; };
+ cx.strokeStyle = '#c8d2dc'; cx.lineWidth = 1; cx.beginPath();
+ cx.moveTo(L, T); cx.lineTo(L, T + PH); cx.lineTo(L + PW, T + PH); cx.stroke();
+ cx.fillStyle = '#5b6875'; cx.font = '11px system-ui,sans-serif'; cx.textAlign = 'center';
+ cx.fillText(fmt(x0), L, H - B + 16); cx.fillText(fmt((x0 + x1) / 2), L + PW / 2, H - B + 16);
+ cx.fillText(fmt(x1), L + PW, H - B + 16); cx.textAlign = 'right';
+ cx.fillText(fmt(y1), L - 6, T + 4); cx.fillText(fmt((y0 + y1) / 2), L - 6, T + PH / 2 + 4);
+ cx.fillText(fmt(y0), L - 6, T + PH);
+ cx.textAlign = 'center'; cx.fillStyle = '#111820'; cx.font = '12px system-ui,sans-serif';
+ cx.fillText(XL, L + PW / 2, H - 6);
+ cx.save(); cx.translate(14, T + PH / 2); cx.rotate(-Math.PI / 2); cx.fillText(YL, 0, 0); cx.restore();
+ cx.textAlign = 'left'; cx.strokeStyle = '#1a63c8'; cx.lineWidth = 2; cx.beginPath();
+ for (i = 0; i < xs.length; i++) {
+  a = xs[i]; b = ys[i];
+  if (typeof a !== 'number' || typeof b !== 'number' || !isFinite(a) || !isFinite(b)) { continue; }
+  if (st) { cx.lineTo(sx(a), sy(b)); } else { cx.moveTo(sx(a), sy(b)); st = true; }
+ }
+ cx.stroke();
+ if (XM) {
+  a = Number(p[XK]); b = solveAt(xs, ys, a);
+  if (isFinite(a) && b !== null && isFinite(b) && a >= x0 && a <= x1 &&
+      x0 >= XM.min - 0.25 * (XM.max - XM.min) && x1 <= XM.max + 0.25 * (XM.max - XM.min)) {
+   cx.save(); cx.strokeStyle = 'rgba(26,99,200,0.55)'; cx.lineWidth = 1;
+   if (cx.setLineDash) { cx.setLineDash([4, 4]); }
+   cx.beginPath(); cx.moveTo(sx(a), T); cx.lineTo(sx(a), T + PH); cx.stroke();
+   cx.beginPath(); cx.moveTo(L, sy(b)); cx.lineTo(L + PW, sy(b)); cx.stroke();
+   if (cx.setLineDash) { cx.setLineDash([]); }
+   cx.fillStyle = '#1a63c8'; cx.beginPath(); cx.arc(sx(a), sy(b), 4.5, 0, Math.PI * 2); cx.fill();
+   cx.restore();
+   set('r-marker', 'marker at ' + fmt(a));
+  }
+ }
+}
+for (var k = 0; k < P.length; k++) {
+ (function (id) { var e = document.getElementById('p-' + id); if (e) { e.addEventListener('input', draw); } })(P[k].key);
+}
+draw();
+})();
+</script>
+</body>
+</html>
