@@ -2,12 +2,11 @@
 
 ## Built by
 
-The Textbook-to-Playable-Lab project was built by a small team of AI coding agents working under a
-human owner, who set the requirements, approved scope and reviewed every milestone. The team
-collectively owns the architecture and API contract, the `app/` service and its offline test
-suite, the `frontend/` studio UI, and the original sample corpora.
+This project was built by the repository owner ([@altinkey](https://github.com/altinkey)) together
+with AI coding agents. The owner set the requirements, reviewed the work and made every product
+decision; the agents wrote the code, the tests and the sample corpora under that direction.
 
-Built for the SubQ Contextmaxing competition (`#BuiltWithSavant`).
+Built for the SubQ Contextmaxxing competition (`#BuiltWithSavant`).
 
 ## Third-party software
 
