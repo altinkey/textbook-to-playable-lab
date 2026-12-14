@@ -8,6 +8,8 @@ runs in a sandboxed iframe — with the equations it used, citations back to the
 A FastAPI service plus a vanilla HTML/CSS/JS studio. No build step, no CDN, no npm packages,
 no Docker — one Python virtual environment and one shell script.
 
+![Generated lab: peak entry deceleration vs flight-path angle](lab-screenshot.png)
+
 ## Honest limits (read this first)
 
 - **A lab is a teaching aid, not a certified solver.** The numeric self-check proves that the
